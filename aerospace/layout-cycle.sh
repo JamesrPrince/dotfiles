@@ -8,7 +8,7 @@
 #   layout-cycle.sh current [--workspace N]       print the mode
 #   layout-cycle.sh enforce                       float tiled windows on floating workspaces
 #                                                 (on-focus-changed and a last on-window-detected rule)
-#   layout-cycle.sh restore                       re-apply the saved modes (after-startup-command)
+#   layout-cycle.sh restore                       start every space in tiles (after-startup-command)
 #
 # Floating mode floats only the windows that were tiled and remembers their ids, so leaving
 # the mode re-tiles exactly those. A window that floats by its own rule (Calculator, dialogs)
@@ -154,17 +154,11 @@ case "$cmd" in
         exit 0
         ;;
     restore)
+        # Every space starts in tiles (ruled 2026-11-30): a startup clears the saved modes
+        # instead of re-applying them. alt-slash still changes a space until the next start.
         sleep 2   # let AeroSpace register the open windows
         lock || exit 0
-        for f in "$STATE"/*.mode; do
-            [ -f "$f" ] || continue
-            ws=$(basename "$f" .mode); mode=$(cat "$f")
-            rm -f "$STATE/$ws.floated"   # window ids do not survive a restart
-            case "$mode" in
-                floating) float_tiled "$ws" >/dev/null ;;
-                accordion) set_tree_layout "$ws" h_accordion ;;
-            esac
-        done
+        rm -f "$STATE"/*.mode "$STATE"/*.floated   # window ids do not survive a restart either
         refresh_bar
         ;;
     *)

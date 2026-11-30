@@ -8,7 +8,7 @@ after-startup-command = [
     'exec-and-forget /usr/local/bin/sketchybar',
     # Highlight border on the focused window (JankyBorders), in the bar theme's accent
     'exec-and-forget /bin/bash ~/.config/sketchybar/plugins/theme.sh borders',
-    # Re-apply each workspace's saved layout (accordion, floating) from layout-cycle.sh
+    # Start every workspace in tiles: clear the layouts layout-cycle.sh saved last session
     'exec-and-forget ~/dotfiles/aerospace/layout-cycle.sh restore'
 ]
 
