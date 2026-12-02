@@ -139,6 +139,11 @@ def describe(cmds, cache):
     c = " ".join(cmds).strip()
     if m := re.search(r"om-key\.sh(?: (?:\w+ )*(\w+))?$", c):
         return "Layout", "Omarchy menu" if not m.group(1) else "Menu: " + m.group(1)
+    if m := re.search(r"capture\.sh (\w+)$", c):
+        return "Layout", {"region": "Capture region", "text": "Capture text (OCR)",
+                          "colour": "Pick colour"}.get(m.group(1), "Capture " + m.group(1))
+    if m := re.search(r"toggle\.sh (\w+) toggle$", c):
+        return "Layout", {"gaps": "Toggle gaps", "bar": "Toggle bar"}.get(m.group(1), "Toggle " + m.group(1))
     if c == "close":
         return "Layout", "Close window"
     if "org.p0deje.Maccy" in c:

@@ -383,6 +383,12 @@ gaps.outer.right =      8
     ctrl-alt-shift-space = 'exec-and-forget ~/dotfiles/aerospace/om-key.sh style theme'
     ctrl-alt-c = 'exec-and-forget ~/dotfiles/aerospace/om-key.sh trigger capture'
     ctrl-alt-o = 'exec-and-forget ~/dotfiles/aerospace/om-key.sh trigger toggle'
+    # Direct capture and toggle keys (the menus above stay)
+    ctrl-alt-shift-r = 'exec-and-forget ~/dotfiles/capture/capture.sh region'
+    ctrl-alt-shift-t = 'exec-and-forget ~/dotfiles/capture/capture.sh text'
+    ctrl-alt-shift-p = 'exec-and-forget ~/dotfiles/capture/capture.sh colour'
+    ctrl-alt-shift-g = 'exec-and-forget ~/dotfiles/toggles/toggle.sh gaps toggle'
+    ctrl-alt-shift-b = 'exec-and-forget ~/dotfiles/toggles/toggle.sh bar toggle'
     alt-esc = 'exec-and-forget ~/dotfiles/aerospace/om-key.sh system'
     # Clipboard manager (SUPER+CTRL+V): Maccy's popup (its own hotkey stays Cmd-Shift-C)
     ctrl-alt-v = 'exec-and-forget open -b org.p0deje.Maccy'
