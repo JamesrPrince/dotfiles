@@ -15,14 +15,17 @@
 # Hiding reuses scratchpad.sh's workspace S, so alt-shift-equal can also pull the console back.
 # Not built: centring the float (AeroSpace has no command for it); it keeps its last frame.
 #
+# Failures (no claude, no window, AeroSpace down) raise a notification: the key runs under
+# exec-and-forget, so stderr goes nowhere.
 # Test overrides: CLAUDE_CONSOLE_CMD (command to run), CLAUDE_CONSOLE_STATE (state directory).
 set -u
 
 PATH="/usr/local/bin:/opt/homebrew/bin:$HOME/.local/bin:/usr/bin:/bin:${PATH:-}"
 export PATH
-AS=/usr/local/bin/aerospace
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh" || exit 1
 SK=/usr/local/bin/sketchybar
-[ -x "$AS" ] || AS="$(command -v aerospace)" || exit 1
+AS="$(ae_find_aero)"
+[ -n "$AS" ] || { ae_notify "aerospace is not installed" "Claude console"; exit 1; }
 
 TITLE=claude-console
 HIDDEN=S
@@ -34,17 +37,6 @@ CMD="${CLAUDE_CONSOLE_CMD:-$(command -v claude || echo "$HOME/.local/bin/claude"
 mkdir -p "$STATE"
 
 refresh() { "$SK" --trigger aerospace_focus_change >/dev/null 2>&1 & }
-
-lock() { # a second press while the first is still opening the window does nothing
-    if ! mkdir "$LOCK" 2>/dev/null; then
-        if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then
-            rmdir "$LOCK" 2>/dev/null; mkdir "$LOCK" 2>/dev/null || return 1
-        else
-            return 1
-        fi
-    fi
-    trap 'rmdir "$LOCK" 2>/dev/null' EXIT
-}
 
 windows() { "$AS" list-windows --all --format '%{window-id}|%{app-pid}|%{app-bundle-id}|%{workspace}|%{window-title}' 2>/dev/null; }
 
@@ -77,20 +69,21 @@ place() { # place <id> <workspace>: here, floating, focused
 
 launch() { # launch <workspace>
     local ws="$1" i id pid
+    if [ -z "${CLAUDE_CONSOLE_CMD:-}" ] && [ ! -x "$CMD" ]; then ae_notify "claude not found: $CMD" "Claude console"; return 1; fi
     open -na Ghostty --args \
         --title="$TITLE" \
         --working-directory="$DIR" \
         --quit-after-last-window-closed=true \
         --keybind=global:ctrl+grave_accent=unbind \
         ${CLAUDE_CONSOLE_CMD:+--confirm-close-surface=false} \
-        -e "$CMD" || return 1
-    for i in $(seq 1 60); do # up to 12 s for the window to appear
+        -e "$CMD" || { ae_notify "could not open a Ghostty window" "Claude console"; return 1; }
+    for i in $(seq 1 60); do # about 12 s or more for the window to appear
         sleep 0.2
         read -r id pid <<< "$(windows | awk -F'|' -v t="$TITLE" \
             '$3 == "com.mitchellh.ghostty" && $5 == t { print $1, $2; exit }')"
         [ -n "$id" ] && break
     done
-    [ -n "$id" ] || { echo "claude-console: window did not appear" >&2; return 1; }
+    [ -n "$id" ] || { echo "claude-console: window did not appear" >&2; ae_notify "the window did not appear" "Claude console"; return 1; }
     echo "$id $pid" > "$IDFILE"
     place "$id" "$ws"
     echo "opened $id on $ws"
@@ -102,9 +95,9 @@ status)
     if [ -n "$found" ]; then echo "${found%|*} ${found#*|}"; else echo none; fi
     ;;
 toggle)
-    lock || exit 0
-    here="$("$AS" list-workspaces --focused)" || exit 1
-    [ -n "$here" ] || exit 1
+    ae_lock "$LOCK" || exit 0
+    here="$("$AS" list-workspaces --focused 2>/dev/null)"
+    [ -n "$here" ] || { ae_notify "AeroSpace did not answer: is it running?" "Claude console"; exit 1; }
     focused="$("$AS" list-windows --focused --format '%{window-id}' 2>/dev/null)"
     found="$(find_console)"
     if [ -z "$found" ]; then

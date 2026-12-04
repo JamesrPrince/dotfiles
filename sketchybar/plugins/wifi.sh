@@ -15,8 +15,16 @@ if [ "$SENDER" = "mouse.exited.global" ]; then
   exit 0
 fi
 
-read -r POWER RSSI NOISE RATE SSID <<< "$("$HOME/.config/sketchybar/helper/wifi" 2>/dev/null)"
-IP=$(ipconfig getifaddr en0)
+# The helper asks CoreWLAN, which can take 30 s on a machine under heavy load; 6 s is the longest this
+# script waits, so copies do not pile up behind the 30 s timer.
+source "$HOME/.config/sketchybar/plugins/timeout_lib.sh"
+read -r POWER RSSI NOISE RATE SSID <<< "$(sb_timeout 6 "$HOME/.config/sketchybar/helper/wifi" 2>/dev/null)"
+# No answer (timeout, crash): leave the icon as it was. Drawing "Wi-Fi off" for a helper that merely
+# did not answer would be a lie.
+[ -n "$POWER" ] || exit 0
+# The helper prints "none" when the Mac has no Wi-Fi interface: nothing to show
+[ "$POWER" = none ] && { sketchybar --set wifi drawing=off; exit 0; }
+IP=$(ipconfig getifaddr en0 2>/dev/null)
 
 # macOS 15 hides the network name from the helper without Location access;
 # ipconfig shows it once `sudo ipconfig setverbose 1` has been run.
@@ -309,7 +317,7 @@ scan_now() {
     find "$LOCK_D" -maxdepth 0 -mmin +1 -exec rmdir {} \; 2>/dev/null   # a lock left by a killed scan
     mkdir "$LOCK_D" 2>/dev/null || return 1                               # a scan is already running
     : > "$out"
-    open -g -W --stdout "$out" "$WIFI_APP" --args --scan >/dev/null 2>&1
+    sb_timeout 20 open -g -W --stdout "$out" "$WIFI_APP" --args --scan >/dev/null 2>&1
     rmdir "$LOCK_D" 2>/dev/null
   fi
   if head -1 "$out" | grep -q '^AUTH'; then mv "$out" "$SCAN_F"; return 0; fi

@@ -43,7 +43,9 @@ fi
 
 # GitHub: the hidden github item keeps the unread count
 read -r gh_on gh_count <<< "$(sketchybar --query github | jq -r '[.label.drawing, .label.value] | @tsv')"
-if [ "$gh_on" = "on" ] && [ "${gh_count:-0}" -gt 0 ] 2>/dev/null; then
+if [ -f "${TMPDIR:-/tmp}/sketchybar_github_err" ]; then
+  args+=(--set more.github icon.color=$GREY label="GitHub   couldn't be reached" label.color=$GREY)
+elif [ "$gh_on" = "on" ] && [ "${gh_count:-0}" -gt 0 ] 2>/dev/null; then
   args+=(--set more.github icon.color=$WHITE label="GitHub   $gh_count unread" label.color=$RED)
   alert=1
 else

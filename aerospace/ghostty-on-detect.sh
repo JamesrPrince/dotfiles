@@ -5,7 +5,7 @@
 # and native-tab AX windows (AeroSpace #68) float. The aerospace.toml rule floats every new
 # Ghostty window first, so those two never enter the tiling tree and nothing reflows.
 #   ghostty-on-detect.sh [window-id]            act on the window (AeroSpace passes AEROSPACE_WINDOW_ID)
-#   ghostty-on-detect.sh --dry-run [window-id]  print quick, tab or tile and change nothing
+#   ghostty-on-detect.sh --dry-run [window-id]  print quick, tab, tile or unknown (no dump: floats) and change nothing
 #   GHOSTTY_DETECT_DUMP=<file>                  read that debug-windows dump instead (for tests)
 set -u
 
@@ -15,16 +15,8 @@ export PATH
 dry=0
 if [ "${1:-}" = "--dry-run" ]; then dry=1; shift; fi
 
-AERO=""
-for candidate in /usr/local/bin/aerospace /opt/homebrew/bin/aerospace; do
-    if [ -x "$candidate" ]; then
-        AERO="$candidate"
-        break
-    fi
-done
-if [ -z "$AERO" ]; then
-    AERO="$(command -v aerospace 2>/dev/null || true)"
-fi
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh" || exit 0
+AERO="$(ae_find_aero)"
 [ -n "$AERO" ] || exit 0
 
 wid="${AEROSPACE_WINDOW_ID:-${1:-}}"
@@ -103,7 +95,10 @@ is_tab() {
     return 1
 }
 
-if is_quick_terminal; then kind=quick
+# No dump (window gone, or debug-windows changed format): fail closed to floating, as
+# finder-on-detect.sh does, so an unreadable quick terminal never reflows the tiles.
+if [ -z "$dump" ]; then kind=unknown
+elif is_quick_terminal; then kind=quick
 elif is_tab; then kind=tab
 else kind=tile
 fi

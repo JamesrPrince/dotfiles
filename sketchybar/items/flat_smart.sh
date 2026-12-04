@@ -85,6 +85,7 @@ sketchybar --set spotify.anchor position=right "${collapsed[@]}"                
                                 icon=$SPOTIFY icon.font="$sym" label.font="$txt"   \
                                 label.y_offset=0 y_offset=0                       \
                                 popup.height=150 popup.align=right                \
+                                update_freq=30                                     \
            --subscribe spotify.anchor smart_refresh display_change
 
 # --- Next meeting and focus timer, after the clock --------------------------------------------------------

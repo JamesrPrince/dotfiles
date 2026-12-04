@@ -26,8 +26,9 @@ set_style() {
   echo "$style" > "$CONF/.barstyle" || return 1
 
   # Only touch the file when the gap actually changes
-  if ! grep -Eq "^gaps\.outer\.top[[:space:]]*=[[:space:]]*$gap[[:space:]]*(#.*)?$" "$TOML"; then
-    sed -i '' -E "s/^(gaps\.outer\.top[[:space:]]*=[[:space:]]*)[0-9]+/\1$gap/" "$TOML" || return 1
+  # The line is `= N` or `= [{ monitor."built-in" = N }, M]`; N is the bar's display
+  if ! grep -Eq "^gaps\.outer\.top[[:space:]]*=[[:space:]]*(\[\{[[:space:]]*monitor\.\"built-in\"[[:space:]]*=[[:space:]]*)?$gap([^0-9]|$)" "$TOML"; then
+    sed -i '' -E "s/^(gaps\.outer\.top[[:space:]]*=[[:space:]]*(\[\{[[:space:]]*monitor\.\"built-in\"[[:space:]]*=[[:space:]]*)?)[0-9]+/\1$gap/" "$TOML" || return 1
   fi
 
   local rc=0

@@ -5,6 +5,7 @@
 
 export PATH="/usr/local/bin:$PATH"
 source "$HOME/.config/sketchybar/plugins/hover.sh"
+source "$HOME/.config/sketchybar/plugins/timeout_lib.sh"   # sb_timeout
 source "$HOME/.config/sketchybar/colors.sh"
 
 # Zen mode keeps it hidden
@@ -27,11 +28,12 @@ if [ "$SENDER" = "system_woke" ] || [ "$SENDER" = "forced" ] || \
    [ -z "$(find "$CACHE" -mmin -5 2>/dev/null)" ]; then
   : > "$CACHE.tmp"
   # open -W can fail with "Unable to block on application" when the helper has already finished,
-  # so do not depend on its exit code: wait for the helper, then keep what it wrote.
-  open -g -W --stdout "$CACHE.tmp" "$APP" --args 1 2>/dev/null
+  # so do not depend on its exit code: wait for the helper, then keep what it wrote. Only a hang
+  # (sb_timeout's 124) is told apart: the last good cache stays, and is touched so the next try is in 5 minutes.
+  sb_timeout 10 open -g -W --stdout "$CACHE.tmp" "$APP" --args 1 2>/dev/null; rc=$?
   sleep 0.1
   for _ in $(seq 40); do pgrep -qx cal || break; sleep 0.1; done
-  mv "$CACHE.tmp" "$CACHE"
+  if [ "$rc" = 124 ] && [ -e "$CACHE" ]; then rm -f "$CACHE.tmp"; touch "$CACHE"; else mv "$CACHE.tmp" "$CACHE"; fi
 fi
 
 NOW=$(date +%s); TODAY=$(date +%Y-%m-%d)

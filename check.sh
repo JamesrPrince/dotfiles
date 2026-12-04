@@ -61,7 +61,7 @@ style_check() { # style_check [label]  - state valid and gap matches
   case "$raw" in flat|centre|"") ;; *) result "$label: state valid" 1 "'.barstyle' holds '$raw'"; return ;; esac
   style=$(bash -c 'source "$HOME/.config/sketchybar/plugins/style.sh"; echo $BAR_STYLE')
   want=$(bash -c 'source "$HOME/.config/sketchybar/plugins/style.sh"; [ "$BAR_STYLE" = flat ] && echo $FLAT_TOP_GAP || echo $CENTRE_TOP_GAP')
-  got=$(sed -n 's/^gaps\.outer\.top[[:space:]]*=[[:space:]]*\([0-9]*\).*/\1/p' "$DOT/aerospace/aerospace.toml")
+  got=$(sed -n 's/^gaps\.outer\.top[[:space:]]*=[[:space:]]*\(\[{[[:space:]]*monitor\."built-in"[[:space:]]*=[[:space:]]*\)\{0,1\}\([0-9]*\).*/\2/p' "$DOT/aerospace/aerospace.toml")
   result "$label: '$style' with gaps.outer.top $want" "$([ "$got" = "$want" ] && echo 0 || echo 1)" "gaps.outer.top is '$got'"
 }
 style_check "bar style"

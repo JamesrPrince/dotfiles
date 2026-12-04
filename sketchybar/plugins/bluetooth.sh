@@ -13,6 +13,7 @@
 
 export PATH="/usr/local/bin:$PATH"
 source "$HOME/.config/sketchybar/plugins/hover.sh"
+source "$HOME/.config/sketchybar/plugins/timeout_lib.sh"   # sb_timeout
 source "$HOME/.config/sketchybar/colors.sh"
 source "$HOME/.config/sketchybar/icons.sh"
 
@@ -39,15 +40,16 @@ fi
 
 # bt_helper <args>: runs the app and prints its JSON; prints nothing if it hangs (10 s) or fails
 bt_helper() {
-  local out="${TMPDIR:-/tmp}/sketchybar_bluetooth_out.$$" pid
+  local out="${TMPDIR:-/tmp}/sketchybar_bluetooth_out.$$"
   rm -f "$out"
-  open -g -W --stdout "$out" "$BT_APP" --args "$@" >/dev/null 2>&1 &
-  pid=$!
-  ( sleep 10; kill $pid 2>/dev/null ) >/dev/null 2>&1 &
-  wait $pid 2>/dev/null
+  # No answer in 10 s (sb_timeout's 124, a busy machine) is told apart from "no output" with a sentinel
+  # that bt_timed_out tests for, so a slow app is not mistaken for a missing or blocked one
+  if sb_timeout 10 open -g -W --stdout "$out" "$BT_APP" --args "$@" >/dev/null 2>&1; then :
+  elif [ $? -eq 124 ]; then echo '{"auth":"timeout"}'; rm -f "$out"; return; fi
   tail -n 1 "$out" 2>/dev/null
   rm -f "$out"
 }
+bt_timed_out() { [[ $1 == *'"auth":"timeout"'* ]]; }
 
 # needs_access: the click on the "Needs Bluetooth access" row, or on any control while blocked.
 # Not yet asked: opens the app (its Allow prompt is the user's to answer). Denied: the settings pane.
@@ -63,6 +65,7 @@ case "$1" in
     ;;
   power)
     JSON=$(bt_helper status)
+    bt_timed_out "$JSON" && exit 0
     if [ "$(jq -r '.auth' <<< "$JSON" 2>/dev/null)" != "allowed" ]; then
       jq -r '.auth' <<< "$JSON" > "$AUTH_FILE" 2>/dev/null
       needs_access; exit 0
@@ -72,6 +75,7 @@ case "$1" in
     ;;
   connect)
     JSON=$(bt_helper status)
+    bt_timed_out "$JSON" && exit 0
     if [ "$(jq -r '.auth' <<< "$JSON" 2>/dev/null)" != "allowed" ]; then
       jq -r '.auth' <<< "$JSON" > "$AUTH_FILE" 2>/dev/null
       needs_access; exit 0
@@ -86,6 +90,9 @@ case "$1" in
     ;;
   *)
     JSON=$(bt_helper status)
+    # The app did not answer in time (a busy machine): keep what is drawn, rather than
+    # swapping the popup for the "needs access" fallback and a Bluetooth permission nag
+    bt_timed_out "$JSON" && exit 0
     ;;
 esac
 
@@ -98,7 +105,8 @@ if [ "$AUTH" = "allowed" ]; then
 else
   MODE=readonly
   echo "${AUTH:-unknown}" > "$AUTH_FILE"
-  PROFILE=$(system_profiler SPBluetoothDataType -json 2>/dev/null)
+  PROFILE=$(sb_timeout 8 system_profiler SPBluetoothDataType -json 2>/dev/null)
+  [ -n "$PROFILE" ] || exit 0   # no answer: keep what is drawn instead of drawing "off"
   if [ "$(jq -r '.SPBluetoothDataType[0].controller_properties.controller_state' <<< "$PROFILE")" = "attrib_on" ]; then
     POWER=1
   else

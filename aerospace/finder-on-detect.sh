@@ -8,16 +8,8 @@ set -u
 PATH="/usr/local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:${PATH:-/usr/bin:/bin:/usr/sbin:/sbin}"
 export PATH
 
-AERO=""
-for candidate in /usr/local/bin/aerospace /opt/homebrew/bin/aerospace; do
-    if [ -x "$candidate" ]; then
-        AERO="$candidate"
-        break
-    fi
-done
-if [ -z "$AERO" ]; then
-    AERO="$(command -v aerospace 2>/dev/null || true)"
-fi
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh" || exit 0
+AERO="$(ae_find_aero)"
 [ -n "$AERO" ] || exit 0
 
 wid="${AEROSPACE_WINDOW_ID:-${1:-}}"

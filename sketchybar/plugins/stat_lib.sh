@@ -31,7 +31,9 @@ human_bytes() {
 single_instance() {
   local pidfile="${TMPDIR:-/tmp}/sketchybar_stat_$1.pid" old
   old=$(cat "$pidfile" 2>/dev/null)
-  if [ -n "$old" ] && kill -0 "$old" 2>/dev/null; then exit 0; fi
+  # alive AND still that loop: a pid left in the file by a loop that died can be given to any other
+  # process, and a bare kill -0 would then keep this popup empty for good
+  if [ -n "$old" ] && kill -0 "$old" 2>/dev/null && ps -p "$old" -o command= 2>/dev/null | grep -q "stat_$1\.sh"; then exit 0; fi
   echo $$ > "$pidfile"
 }
 

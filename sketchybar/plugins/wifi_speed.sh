@@ -5,6 +5,7 @@
 # Never runs on its own: a test uses real data, so the row says so on a phone hotspot.
 
 export PATH="/usr/local/bin:$PATH"
+source "$HOME/.config/sketchybar/plugins/timeout_lib.sh"
 source "$HOME/.config/sketchybar/colors.sh"
 source "$HOME/.config/sketchybar/icons.sh"
 
@@ -44,7 +45,8 @@ run() {
   mkdir "$LOCK" 2>/dev/null || exit 0                               # already running
   render
   local json dl ul rpm
-  json=$(networkQuality -c 2>/dev/null)
+  trap 'rmdir "$LOCK" 2>/dev/null' EXIT   # the "Testing…" lock is released even if this script is killed
+  json=$(sb_timeout 60 networkQuality -c 2>/dev/null)   # a dead network would otherwise hold the lock for minutes
   dl=$(printf '%s' "$json" | jq -r '.dl_throughput // empty' 2>/dev/null)
   ul=$(printf '%s' "$json" | jq -r '.ul_throughput // empty' 2>/dev/null)
   rpm=$(printf '%s' "$json" | jq -r '.responsiveness // empty' 2>/dev/null)

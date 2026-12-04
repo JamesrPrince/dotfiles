@@ -24,8 +24,8 @@ set -u
 
 PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:${PATH:-}"
 export PATH
-AERO=/usr/local/bin/aerospace
-[ -x "$AERO" ] || AERO="$(command -v aerospace)" || exit 0
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh" || exit 0
+AERO="$(ae_find_aero)"; [ -n "$AERO" ] || exit 0
 SKETCHYBAR=/usr/local/bin/sketchybar
 STATE="${AEROSPACE_LAYOUT_STATE:-$HOME/.local/state/aerospace-layouts}"
 LOCK="$STATE/.lock"
@@ -36,7 +36,7 @@ NEWMODE=""
 if [ "$cmd" = set ]; then NEWMODE="${1:-}"; [ $# -gt 0 ] && shift; fi
 while [ $# -gt 0 ]; do
     case "$1" in
-        --workspace) WS="${2:-}"; shift 2 ;;
+        --workspace) WS="${2:-}"; shift; [ $# -gt 0 ] && shift ;;   # a bare --workspace must not loop
         *) shift ;;
     esac
 done
@@ -44,16 +44,6 @@ done
 mkdir -p "$STATE"
 
 floating_dirs() { grep -qs '^floating$' "$STATE"/*.mode 2>/dev/null; }
-
-lock() { # take the lock; a lock older than 15s is stale
-    local i=0
-    while ! mkdir "$LOCK" 2>/dev/null; do
-        if [ -n "$(find "$LOCK" -maxdepth 0 -mmin +1 2>/dev/null)" ]; then rmdir "$LOCK" 2>/dev/null; continue; fi
-        i=$((i + 1)); [ "$i" -gt 40 ] && return 1
-        sleep 0.1
-    done
-    trap 'rmdir "$LOCK" 2>/dev/null' EXIT
-}
 
 windows() { # windows <ws>: id|layout|fullscreen per line
     "$AERO" list-windows --workspace "$1" \
@@ -129,7 +119,7 @@ case "$cmd" in
         # S is the hidden scratchpad workspace: no layout of its own
         [ "$WS" = S ] && exit 0
         if [ "$cmd" = current ]; then current_mode "$WS"; exit 0; fi
-        lock || exit 1
+        ae_lock "$LOCK" 40 || exit 1
         cur=$(current_mode "$WS")
         case "$cmd" in
             set) new="$NEWMODE" ;;
@@ -143,7 +133,7 @@ case "$cmd" in
         ;;
     enforce)
         floating_dirs || exit 0     # no floating workspace: nothing to do, no aerospace call
-        lock || exit 0
+        ae_lock "$LOCK" 40 || exit 0
         changed=0
         for f in "$STATE"/*.mode; do
             [ "$(cat "$f" 2>/dev/null)" = floating ] || continue
@@ -157,7 +147,7 @@ case "$cmd" in
         # Every space starts in tiles (ruled 2026-11-30): a startup clears the saved modes
         # instead of re-applying them. alt-slash still changes a space until the next start.
         sleep 2   # let AeroSpace register the open windows
-        lock || exit 0
+        ae_lock "$LOCK" 40 || exit 0
         rm -f "$STATE"/*.mode "$STATE"/*.floated   # window ids do not survive a restart either
         refresh_bar
         ;;

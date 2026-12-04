@@ -13,7 +13,10 @@ if [ "$SENDER" = "mouse.clicked" ] && [ "$BUTTON" = "right" ]; then
   open "https://github.com/notifications"; exit 0
 fi
 
-json=$(gh api notifications 2>/dev/null) || { sketchybar --set $NAME icon.color=$GREY label.drawing=off; exit 0; }
+source "$HOME/.config/sketchybar/plugins/timeout_lib.sh"
+ERR="${TMPDIR:-/tmp}/sketchybar_github_err"   # present while gh cannot be reached; plugins/more.sh words its row from it
+json=$(sb_timeout 15 gh api notifications 2>/dev/null) || { : > "$ERR"; sketchybar --set $NAME icon.color=$GREY label.drawing=off; exit 0; }
+rm -f "$ERR"
 count=$(jq length <<<"$json")
 
 if [ "$count" -gt 0 ]; then

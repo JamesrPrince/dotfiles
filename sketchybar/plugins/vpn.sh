@@ -23,7 +23,7 @@ VPN=$(echo "$LIST" | awk -F'"' '/\(Connected\)/{print $2; exit}')
 CACHE="${TMPDIR:-/tmp}/sketchybar_ip"
 
 # Cache line: vpn-name|ip|country|city
-IFS='|' read -r C_VPN IP CC CITY < "$CACHE" 2>/dev/null
+IFS='|' read -r C_VPN IP CC CITY 2>/dev/null < "$CACHE"   # stderr first, so a missing cache stays quiet
 if [ "$FLAT" = 1 ] && [ "$SENDER" != "click" ]; then
   :   # flat, not a click: no lookup
 elif [ "$C_VPN" != "$VPN" ] || [ -z "$IP" ] || [ "$SENDER" = "wifi_change" ] || \

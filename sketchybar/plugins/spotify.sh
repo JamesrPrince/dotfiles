@@ -62,7 +62,9 @@ update ()
 
   args=()
   if [ $PLAYING -eq 0 ]; then
-    curl -s --max-time 20 "$COVER" -o /tmp/cover.jpg
+    # An atomic fetch: an interrupted download (no network) must not leave half a file as the cover
+    if [ -n "$COVER" ] && curl -sf --max-time 20 "$COVER" -o /tmp/cover.jpg.new; then mv -f /tmp/cover.jpg.new /tmp/cover.jpg
+    else rm -f /tmp/cover.jpg.new; fi
     if [ "$ARTIST" == "" ]; then
       args+=(--set spotify.title label="$TRACK"
              --set spotify.album label="Podcast"
@@ -185,6 +187,10 @@ routine() {
     ;;
     "spotify.state") scroll
     ;;
+    # The flat music item's 30 s check (no event arrives when Spotify quits or crashes while playing):
+    # drop the title when Spotify is gone. Never asks Spotify anything, so it cannot start it.
+    "spotify.anchor") pgrep -xq Spotify || rm -f "$SMART_DIR/real.music"; flat_music
+    ;;
     *) update
     ;;
   esac
@@ -219,7 +225,9 @@ case "$SENDER" in
       *) update ;;
     esac
   ;;
-  "smart_refresh") flat_music
+  # A display change only needs the item re-fitted. The default branch below would call update with no
+  # track info and hide the music item while Spotify is still playing.
+  "smart_refresh"|"display_change") flat_music
   ;;
   *) update
   ;;

@@ -5,6 +5,10 @@
 # Tools open in a new Ghostty window through Ghostty's own AppleScript. The first use asks once:
 # "AeroSpace wants to control Ghostty" (System Settings > Privacy > Automation).
 export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
+. "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib.sh" || exit 0
+
+# Keys run under exec-and-forget, so a failure has nowhere to print: notify instead.
+open_app() { /usr/bin/open -b "$1" >/dev/null 2>&1 || ae_notify "could not open $1 (is it installed?)" "Launch"; }
 
 default_browser() { # bundle id of the default https handler, else Safari
   /usr/bin/python3 - <<'PY'
@@ -20,8 +24,19 @@ print("com.apple.Safari")
 PY
 }
 
+# claude-console.sh runs its own Ghostty process (pinned title). Ghostty's AppleScript can answer
+# from either process, so while that one is up a new window opens in a fresh instance instead:
+# otherwise it would inherit the pinned title, float, and quit with the console.
+console_running() { /usr/bin/pgrep -f 'ghostty.*--title=claude-console' >/dev/null 2>&1; }
+
 ghostty_window() { # ghostty_window [command]  (no command: a plain shell)
-  /usr/bin/osascript - "$1" <<'AS' >/dev/null 2>&1
+  if console_running; then
+    if [ -n "$1" ]; then set -- -e "$1"; else set --; fi
+    /usr/bin/open -na Ghostty --args --keybind=global:ctrl+grave_accent=unbind "$@" >/dev/null 2>&1 \
+      || ae_notify "could not open a Ghostty window" "Launch"
+    return
+  fi
+  /usr/bin/osascript - "$1" <<'AS' >/dev/null 2>&1 || ae_notify "could not open a Ghostty window (Automation permission?)" "Launch"
 on run argv
   tell application "Ghostty"
     if (item 1 of argv) is "" then
@@ -37,24 +52,24 @@ end run
 AS
 }
 
-case "$1" in
-  browser) open -b "$(default_browser)" ;;
-  ghostty) open -b com.mitchellh.ghostty ;;
+case "${1:-}" in
+  browser) open_app "$(default_browser)" ;;
+  ghostty) open_app com.mitchellh.ghostty ;;
   new)     ghostty_window "" ;;
-  finder)  open -b com.apple.finder ;;
-  code)    open -b com.microsoft.VSCodeInsiders ;;
-  cosima) open -b app.cosima.mac ;;
+  finder) open_app com.apple.finder ;;
+  code) open_app com.microsoft.VSCodeInsiders ;;
+  cosima) open_app app.cosima.mac ;;
   btop)    ghostty_window "/usr/local/bin/btop" ;;
   lazygit) ghostty_window "/usr/local/bin/lazygit" ;;
   lazydocker) ghostty_window "/usr/local/bin/lazydocker" ;;
   yazi)    ghostty_window "/usr/local/bin/yazi" ;;
-  slack)   open -b com.tinyspeck.slackmacgap ;;
-  whatsapp) open -b net.whatsapp.WhatsApp ;;
-  notion)  open -b notion.id ;;
-  claude)  open -b com.anthropic.claudefordesktop ;;
-  outlook) open -b com.microsoft.Outlook ;;
-  excel)   open -b com.microsoft.Excel ;;
-  spotify) open -b com.spotify.client ;;
+  slack) open_app com.tinyspeck.slackmacgap ;;
+  whatsapp) open_app net.whatsapp.WhatsApp ;;
+  notion) open_app notion.id ;;
+  claude) open_app com.anthropic.claudefordesktop ;;
+  outlook) open_app com.microsoft.Outlook ;;
+  excel) open_app com.microsoft.Excel ;;
+  spotify) open_app com.spotify.client ;;
   list)
     cat <<'LIST'
 browser|Browser

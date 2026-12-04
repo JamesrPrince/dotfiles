@@ -96,7 +96,11 @@ render() {
       SM_ICON=; SM_LABEL="$sym $(short "$price")"; SM_LC=$col; smart_show market.$i
     done < "$f"
   fi
-  # Slots without a symbol collapse (no line for a symbol: left out; no lines at all: hidden)
+  # Slots without a symbol collapse. No quote at all after a fetch has run (offline, no cache): one dimmed
+  # "Market offline" in the first slot, the stale-price colour, instead of the item vanishing.
+  if [ "$i" -eq 0 ] && [ -e "$DATA" ]; then
+    SM_ICON=; SM_LABEL="Market offline"; SM_LC=$FLAT_DIM; smart_show market.1; i=1
+  fi
   for j in 1 2 3; do [ "$j" -gt "$i" ] && smart_hide market.$j; done
 }
 
@@ -163,7 +167,7 @@ if [ -s "$f" ]; then
     add sym$n icon=$icon icon.color=$ic label="$(printf '%-4s %11s  %7s  %s' "$sym" "$full" "$chg_txt" "$note")"
   done < "$f"
 fi
-[ "$n" -eq 0 ] && add none icon=$ACTIVITY label="No quote yet"
+[ "$n" -eq 0 ] && add none icon=$ACTIVITY label="Market offline, no quote yet"
 if [ "$have_xau" = 1 ]; then
   add note1 icon.drawing=off label="Gold's day change is the COMEX futures session;" label.font="$TEXT_FONT:Medium:11.0" label.color=$GREY
   add note2 icon.drawing=off label="its price is spot, so it sits flat on weekends." label.font="$TEXT_FONT:Medium:11.0" label.color=$GREY

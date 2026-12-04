@@ -4,16 +4,20 @@
 
 export PATH="/usr/local/bin:$PATH"
 source "$HOME/.config/sketchybar/plugins/hover.sh"
+source "$HOME/.config/sketchybar/plugins/timeout_lib.sh"   # sb_timeout
 source "$HOME/.config/sketchybar/colors.sh"
 source "$HOME/.config/sketchybar/icons.sh"
 
 HELPER="$HOME/.config/sketchybar/helper"
 
-wifi_power() { networksetup -getairportpower en0 | awk '{print tolower($NF)}'; }
+# wifi_power / bt_on print on, off, or unknown when the system tool did not answer in time (a busy machine);
+# unknown is drawn as "…", never as Off
+wifi_power() { local o; o=$(sb_timeout 4 networksetup -getairportpower en0 2>/dev/null) && [ -n "$o" ] && awk '{print tolower($NF)}' <<< "$o" || echo unknown; }
 dark_on()    { [ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" = "Dark" ] && echo on || echo off; }
 # A command-line tool can't switch Bluetooth on macOS 15 (privacy check aborts it),
 # so the row reads the state and its click opens Bluetooth settings.
-bt_on()      { system_profiler SPBluetoothDataType 2>/dev/null | grep -m1 -q 'State: On' && echo on || echo off; }
+bt_on()      { local o; o=$(sb_timeout 6 system_profiler SPBluetoothDataType 2>/dev/null) && [ -n "$o" ] || { echo unknown; return; }
+               grep -m1 -q 'State: On' <<< "$o" && echo on || echo off; }
 # Active Focus name, or "off". Reads the Focus store (needs Full Disk Access for SketchyBar).
 focus_name() {
   local db="$HOME/Library/DoNotDisturb/DB" id
@@ -43,6 +47,8 @@ awake_label() {
   else echo Off; fi
 }
 
+state_word() { case $1 in on) echo On ;; off) echo Off ;; *) echo "…" ;; esac; }
+
 row() { # row <name> <state> <label>
   local color=$GREY
   [ "$2" = "on" ] && color=$GREEN
@@ -51,8 +57,8 @@ row() { # row <name> <state> <label>
 
 refresh() {
   args=()
-  W=$(wifi_power); row wifi "$W" "Wi-Fi  $( [ "$W" = on ] && echo On || echo Off )"
-  B=$(bt_on); row bluetooth "$B" "Bluetooth  $( [ "$B" = on ] && echo On || echo Off )"
+  W=$(wifi_power); row wifi "$W" "Wi-Fi  $(state_word "$W")"
+  B=$(bt_on); row bluetooth "$B" "Bluetooth  $(state_word "$B")"
   F=$(focus_name)
   case $F in
     off)     row focus off "Focus  Off" ;;

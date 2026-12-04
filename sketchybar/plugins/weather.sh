@@ -41,11 +41,21 @@ if [ "$SENDER" = "mouse.clicked" ] && \
   "$HOME/.config/sketchybar/plugins/popup.sh" "$NAME" off; exit 0
 fi
 
+FETCHED=
 if [ "$SENDER" != "mouse.clicked" ] || [ ! -s "$CACHE" ]; then
-  new=$(curl -s -m 10 "$WTTR_URL") && jq -e .current_condition >/dev/null 2>&1 <<<"$new" && echo "$new" > "$CACHE"
+  new=$(curl -s -m 10 "$WTTR_URL") && jq -e .current_condition >/dev/null 2>&1 <<<"$new" && echo "$new" > "$CACHE" && FETCHED=1
+  # Retry in a minute while the network is out (after wake it often is), back to 15 minutes once it works
+  if [ -n "$FETCHED" ]; then sketchybar --set $NAME update_freq=900; else sketchybar --set $NAME update_freq=60; fi
 fi
 
-if [ ! -s "$CACHE" ]; then
+# Offline: no cache at all, or one over 6 hours old. The popup's own thermometer and muted grey with
+# "--°", never a blank item or a day-old temperature shown as current.
+age=999999; [ -s "$CACHE" ] && age=$(( $(date +%s) - $(stat -f %m "$CACHE") ))
+if [ "$age" -gt 21600 ]; then
+  sketchybar --set $NAME icon="🌡" label="--°" label.color=$GREY
+fi
+
+if [ ! -s "$CACHE" ] || [ "$age" -gt 21600 ]; then
   if [ "$SENDER" = "mouse.clicked" ]; then   # first run and offline: say so instead of doing nothing
     sketchybar --remove '/weather\.row\..*/' >/dev/null 2>&1
     sketchybar --add item weather.row.0 popup.$NAME \
@@ -57,7 +67,7 @@ if [ ! -s "$CACHE" ]; then
 fi
 
 read -r code temp < <(jq -r '.current_condition[0] | "\(.weatherCode) \(.temp_C)"' "$CACHE")
-sketchybar --set $NAME icon="$(emoji "$code")" label="${temp}°"
+sketchybar --set $NAME icon="$(emoji "$code")" label="${temp}°" label.color=$LABEL_COLOR
 
 [ "$SENDER" = "mouse.clicked" ] || exit 0
 

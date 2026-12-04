@@ -23,10 +23,15 @@ echo "$TOKEN" > "$TOKEN_FILE"
 sleep 0.03
 [ "$(cat "$TOKEN_FILE" 2>/dev/null)" = "$TOKEN" ] || exit 0
 
-FOCUSED="${FOCUSED_WORKSPACE:-$(aerospace list-workspaces --focused)}"
+# AeroSpace down or restarting: its commands fail and print nothing. Draw nothing then, so the bar keeps
+# the last good picture (an empty answer would blank every workspace and lose the focus pill). The state
+# file is not written either, so the next event, the 30 s safety tick or the wake redraws it.
+FOCUSED="${FOCUSED_WORKSPACE:-$(aerospace list-workspaces --focused 2>/dev/null)}"
+[ -n "$FOCUSED" ] || exit 0
 
 # One AeroSpace call for every window, instead of one per workspace
-WINDOWS=$(aerospace list-windows --all --format '%{workspace}|%{app-name}' | sort -u)
+WINDOWS=$(aerospace list-windows --all --format '%{workspace}|%{app-name}' 2>/dev/null) || exit 0
+WINDOWS=$(sort -u <<< "$WINDOWS")
 
 # Flat style: the test switch (plugins/smart_demo.sh on workspaces) pretends every workspace holds six
 # apps, to check the widest the app icons can get ("+2" after four)

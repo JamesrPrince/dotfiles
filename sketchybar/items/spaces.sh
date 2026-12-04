@@ -47,9 +47,11 @@ for sid in $SPACE_IDS; do
              --subscribe space.$sid mouse.entered mouse.exited mouse.exited.global
 done
 
-# Hidden item that refreshes every workspace in one pass
+# Hidden item that refreshes every workspace in one pass. The 30 s tick is a safety net for a missed
+# AeroSpace event or an AeroSpace that was down for the last one (spaces.sh draws nothing unless the
+# state changed, so it costs two AeroSpace calls)
 sketchybar --add item aerospace center                            \
-           --set aerospace drawing=off updates=on                 \
+           --set aerospace drawing=off updates=on update_freq=30  \
                            script="$PLUGIN_DIR/spaces.sh"         \
            --subscribe aerospace aerospace_workspace_change       \
                                  aerospace_focus_change           \

@@ -68,6 +68,8 @@ if [ "$FLAT" = 1 ]; then
   SM_ICON=$''; SM_LABEL="$n"; SM_IC=$col; SM_LC=$col; SM_IW=16
   smart_show claude
 else
+  # Zen mode hides it (zen.sh); the 30 s tick must not bring it back
+  if [ -f "${TMPDIR:-/tmp}/sketchybar_zen" ]; then sketchybar --set claude drawing=off; exit 0; fi
   sketchybar --set claude drawing=on icon.color=$col label="$n" label.color=$col
 fi
 

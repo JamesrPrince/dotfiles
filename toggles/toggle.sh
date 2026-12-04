@@ -30,14 +30,16 @@ TOML="$HOME/.aerospace.toml"
 
 die() { echo "toggle: $*" >&2; exit 2; }
 
+# A gap is `gaps.<key> = N` or, for outer.top, `= [{ monitor."built-in" = N }, M]` (the bar's
+# display gets N, others M). Both forms read and rewrite N, the built-in value.
 get_gap() { # get_gap <key>  -> the number on that gaps.<key> line
-  sed -nE "s/^gaps\.$1[[:space:]]*=[[:space:]]*([0-9]+).*/\1/p" "$TOML" | head -1
+  sed -nE "s/^gaps\.$1[[:space:]]*=[[:space:]]*(\[\{[[:space:]]*monitor\.\"built-in\"[[:space:]]*=[[:space:]]*)?([0-9]+).*/\2/p" "$TOML" | head -1
 }
 
 # Sets gaps.<key> to <value>, keeping the line's spacing; returns 0 when it changed the file
 set_gap() {
   [ "$(get_gap "$1")" = "$2" ] && return 1
-  sed -i '' -E "s/^(gaps\.$1[[:space:]]*=[[:space:]]*)[0-9]+/\1$2/" "$TOML"
+  sed -i '' -E "s/^(gaps\.$1[[:space:]]*=[[:space:]]*(\[\{[[:space:]]*monitor\.\"built-in\"[[:space:]]*=[[:space:]]*)?)[0-9]+/\1$2/" "$TOML"
 }
 
 bar_state() { # on = shown, off = hidden

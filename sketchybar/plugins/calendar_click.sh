@@ -23,7 +23,8 @@ OUT="${TMPDIR:-/tmp}/sketchybar_cal"
 # "open -W" prints "Unable to block on application" when the helper exits before open can wait
 # on it. That is harmless, but its exit code is not reliable, so ignore both and wait for the
 # helper to finish writing.
-open -g -W --stdout "$OUT" "$HOME/.config/sketchybar/helper/SketchyBarCal.app" --args 2 2>/dev/null
+source "$HOME/.config/sketchybar/plugins/timeout_lib.sh"
+sb_timeout 10 open -g -W --stdout "$OUT" "$HOME/.config/sketchybar/helper/SketchyBarCal.app" --args 2 2>/dev/null
 sleep 0.1
 for _ in $(seq 40); do pgrep -qx cal || break; sleep 0.1; done
 

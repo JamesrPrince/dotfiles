@@ -49,12 +49,13 @@ on-mode-changed = ['exec-and-forget /usr/local/bin/sketchybar --trigger aerospac
 focus-follows-mouse.enabled = false
 key-mapping.preset = 'qwerty'
 
-# outer.top leaves room for the 39px SketchyBar (10px y_offset) at the top
+# outer.top leaves room for the 39px SketchyBar (10px y_offset) at the top of the built-in display;
+# other monitors get the normal 8. toggle.sh, barstyle.sh and check.sh read and rewrite the built-in number
 gaps.inner.horizontal = 8
 gaps.inner.vertical =   8
 gaps.outer.left =       8
 gaps.outer.bottom =     8
-gaps.outer.top =        36
+gaps.outer.top =        [{ monitor."built-in" = 36 }, 8]
 gaps.outer.right =      8
 
 # Windows that should float instead of tiling
@@ -79,11 +80,13 @@ gaps.outer.right =      8
     if.window-title-regex-substring = ' Info$'
     run = 'layout floating'
 
-# Finder transient dialogs: copy/move progress, Connect to Server, alerts.
+# Finder transient dialogs: copy/move progress, Connect to Server, alerts. Anchored so a folder
+# called "Aliases" or "Duplicates" still tiles; whatever slips past, finder-on-detect.sh floats
+# any Finder window that is not a browser window.
 # First match wins, so these sit above the tiling rule.
 [[on-window-detected]]
     if.app-id = 'com.apple.finder'
-    if.window-title-regex-substring = '^(Copy|Move|Connect to Server|Delete|Empty Trash|Alias|Compress|Duplicate|Verifying|Preparing|Connecting)'
+    if.window-title-regex-substring = '^(Copy|Move|Connect to Server|Delete|Empty Trash|Alias|Compress|Duplicate)$|^(Copying|Moving|Deleting|Compressing|Duplicating|Verifying|Preparing|Connecting)( |\.\.\.|…|$)'
     run = 'layout floating'
 
 # Quick Look (Space bar) is a Finder window titled "Quick Look" (checked 2026-11-06);
@@ -157,7 +160,7 @@ gaps.outer.right =      8
     run = 'layout floating'
 
 # Apps that always open on their own workspace (new windows only)
-# 1 browser, 2 terminal and Claude, 3 notes, 4 work (spreadsheets, mail), 5 chat and music
+# 1 browser, 2 terminal and Claude, 3 notes, 4 work (spreadsheets, mail), 5 chat and music, 6 Telegram
 # The Claude console (claude-console.sh, alt-c) is its own Ghostty window with a pinned title.
 # It floats and is placed by that script, so ghostty-on-detect.sh must never tile it or turn
 # workspace 2 into an accordion. First match wins: this sits above the Ghostty rule below.
@@ -182,6 +185,21 @@ gaps.outer.right =      8
     if.app-id = 'com.mitchellh.ghostty'
     run = ['layout floating', 'exec-and-forget ~/dotfiles/aerospace/ghostty-on-detect.sh']
 
+# Browsers and Notion title a window with the page name, so a page called "... Settings" would
+# match the Settings rule below and float the whole app window. They go to their workspace first
+# (first match wins); their own Settings windows never end in "Settings" anyway.
+[[on-window-detected]]
+    if.app-id = 'com.brave.Browser'
+    run = 'move-node-to-workspace 1'
+
+[[on-window-detected]]
+    if.app-id = 'com.apple.Safari'
+    run = 'move-node-to-workspace 1'
+
+[[on-window-detected]]
+    if.app-id = 'notion.id'
+    run = 'move-node-to-workspace 3'
+
 # Settings and Preferences windows float. Placed after the Finder and Ghostty rules above
 # (first match wins: those need their own handling), and before the workspace rules below,
 # so a Settings window opens floating where you are instead of being moved and tiled.
@@ -197,12 +215,8 @@ gaps.outer.right =      8
     run = 'layout floating'
 
 [[on-window-detected]]
-    if.app-id = 'com.brave.Browser'
-    run = 'move-node-to-workspace 1'
-
-[[on-window-detected]]
-    if.app-id = 'com.apple.Safari'
-    run = 'move-node-to-workspace 1'
+    if.app-id = 'md.obsidian'
+    run = 'move-node-to-workspace 3'
 
 [[on-window-detected]]
     if.app-id = 'com.anthropic.claudefordesktop'
@@ -223,10 +237,6 @@ gaps.outer.right =      8
 [[on-window-detected]]
     if.app-id = 'dev.warp.Warp-Stable'
     run = 'move-node-to-workspace 2'
-
-[[on-window-detected]]
-    if.app-id = 'notion.id'
-    run = 'move-node-to-workspace 3'
 
 [[on-window-detected]]
     if.app-id = 'com.apple.TextEdit'
@@ -360,10 +370,10 @@ gaps.outer.right =      8
 
     # Caps Lock is F18 (launchd/dev.dotfiles.capslock-f18.plist): tap it, then a letter (mode launch below).
     # A stray tap falls back to main after 3 s, so it never leaves alt-hjkl and the rest dead.
-    f18 = ['mode launch', 'exec-and-forget sleep 3 && [ "$(/usr/local/bin/aerospace list-modes --current)" = launch ] && /usr/local/bin/aerospace mode main']
+    f18 = ['mode launch', 'exec-and-forget ~/dotfiles/aerospace/mode-fallback.sh launch 3']
 
     # Service mode also falls back to main after 5 s untouched
-    alt-shift-semicolon = ['mode service', 'exec-and-forget sleep 5 && [ "$(/usr/local/bin/aerospace list-modes --current)" = service ] && /usr/local/bin/aerospace mode main']
+    alt-shift-semicolon = ['mode service', 'exec-and-forget ~/dotfiles/aerospace/mode-fallback.sh service 5']
     alt-shift-r = 'mode resize'
 
     # Key-binding cheat sheet (SketchyBar popup, built from this file)
