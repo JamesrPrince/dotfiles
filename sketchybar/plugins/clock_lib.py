@@ -300,20 +300,36 @@ def cmd_grid():
 
 
 def cmd_tick():
-    """Sleep to each minute boundary, then trigger the bar. One sleeping process, no polling."""
+    """Sleep to each minute boundary, then trigger the bar. One sleeping process, no polling.
+
+    An exclusive lock on a file in $TMPDIR makes this the only ticker: a second one started in the same
+    moment (two calendar.sh runs on a reload) cannot take the lock and exits at once. It writes the
+    pidfile only once it holds the lock. It exits when the bar is gone (three failed triggers in a row)."""
+    import fcntl
+    tmp = os.environ.get("TMPDIR", "/tmp")
+    lock = open(os.path.join(tmp, "sketchybar_clock_tick.lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return
     env = dict(os.environ, PATH="/usr/local/bin:" + os.environ.get("PATH", ""))
-    with open(os.path.join(os.environ.get("TMPDIR", "/tmp"), "sketchybar_clock_tick.pid"), "w") as f:
+    with open(os.path.join(tmp, "sketchybar_clock_tick.pid"), "w") as f:
         f.write(str(os.getpid()))
     # Sleep in steps of at most 5 s, re-reading the wall clock each time: after the Mac sleeps, one long
     # sleep would resume with its old remainder and miss the first minute after wake.
     last = int(time.time() // 60)
+    failed = 0
     while True:
         t = time.time()
         time.sleep(min(5.0, 60 - (t % 60) + 0.005))
         m = int(time.time() // 60)
         if m != last:
             last = m
-            subprocess.run(["sketchybar", "--trigger", "calendar_tick"], env=env, check=False)
+            r = subprocess.run(["sketchybar", "--trigger", "calendar_tick"], env=env, check=False,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            failed = failed + 1 if r.returncode != 0 else 0
+            if failed >= 3:
+                return
 
 
 if __name__ == "__main__":

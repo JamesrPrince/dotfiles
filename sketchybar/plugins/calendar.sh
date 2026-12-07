@@ -20,7 +20,9 @@ fi
 PIDFILE="${TMPDIR:-/tmp}/sketchybar_clock_tick.pid"
 TICKER=alive
 PID=; [ -r "$PIDFILE" ] && read -r PID < "$PIDFILE"
-if [ -z "$PID" ] || ! kill -0 "$PID" 2>/dev/null; then
+# Alive means the pid is a clock ticker, not just any process that reused the number. A duplicate start
+# is harmless: the ticker takes an exclusive lock and a second one exits at once (clock_lib.py cmd_tick).
+if [ -z "$PID" ] || ! ps -p "$PID" -o command= 2>/dev/null | grep -q "clock_lib.py tick"; then
   TICKER=dead
   nohup python3 "$HOME/.config/sketchybar/plugins/clock_lib.py" tick >/dev/null 2>&1 &
 fi
@@ -48,7 +50,7 @@ while IFS='=' read -r k v; do
     work_state) work_state=$v ;;
     work_fraction) work_fraction=$v ;;
   esac
-done < <(python3 "$HOME/.config/sketchybar/plugins/clock_lib.py" bar "$BAR_STYLE"; [ -n "$CLOCK_FAKE" ] && printf "%b\n" "$CLOCK_FAKE")   # CLOCK_FAKE: test seam, extra key=value lines that win
+done < <(python3 "$HOME/.config/sketchybar/plugins/clock_lib.py" bar "$BAR_STYLE"; [ -n "$CLOCK_FAKE" ] && printf "%b\n" "$CLOCK_FAKE")   # CLOCK_FAKE: test use only (crops of states), extra key=value lines that win; never set in production
 
 # Before a meeting is amber, at the start red: the themes' own warn slot is too close to red to tell apart
 # (starship ff6a3d against ff5f4a). Matte Black's yellow slot is a red, its amber sits in the green slot.
