@@ -50,6 +50,9 @@ while IFS='=' read -r k v; do
   esac
 done < <(python3 "$HOME/.config/sketchybar/plugins/clock_lib.py" bar "$BAR_STYLE"; [ -n "$CLOCK_FAKE" ] && printf "%b\n" "$CLOCK_FAKE")   # CLOCK_FAKE: test seam, extra key=value lines that win
 
+# Before a meeting is amber, at the start red: the themes' own warn slot is too close to red to tell apart
+# (starship ff6a3d against ff5f4a). Matte Black's yellow slot is a red, its amber sits in the green slot.
+WARN=$YELLOW; [ "$THEME" = matteblack ] && WARN=$GREEN
 case $meet_state in pre) tint=$WARN ;; now) tint=$CRIT ;; *) tint=$REST ;; esac
 [ "$london_open" = 1 ] && LC=$BRIGHT || LC=$DIM
 [ "$ny_open" = 1 ] && NC=$BRIGHT || NC=$DIM

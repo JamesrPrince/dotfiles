@@ -111,7 +111,7 @@ if os.environ.get("SMART_CHECK"):
         bad.append("not-drawn:control.updates")
 for i, a in enumerate(items):
     for b in items[i + 1:]:
-        if a[1] != b[1] or {a[0], b[0]} == {"net.up", "net.down"}:   # net.down is drawn under net.up in flat style
+        if a[1] != b[1] or {a[0], b[0]} in ({"net.up", "net.down"}, {"calendar", "calendar.work"}):   # net.down is drawn under net.up in flat style; the workday fill is drawn over the time
             continue
         if min(a[2] + a[4], b[2] + b[4]) - max(a[2], b[2]) > 1 and min(a[3] + a[5], b[3] + b[5]) - max(a[3], b[3]) > 1:
             bad.append(a[0] + "/" + b[0])
