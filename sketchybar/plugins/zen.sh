@@ -87,3 +87,4 @@ else
     zen_off
   fi
 fi
+sketchybar --trigger calendar_tick   # the clock redraws its weekday, sessions and workday line for the new state

@@ -10,6 +10,7 @@ worldclock=(
   padding_left=6
   padding_right=2
   popup.align=right
+  update_freq=30
   script="$PLUGIN_DIR/worldclock.sh"
 )
 sketchybar --add item worldclock right                  \
