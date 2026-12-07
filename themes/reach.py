@@ -37,7 +37,7 @@ VSCODE = {
     "solitude": ("Noctokai", "farigab.noctokai-theme"),
     "tokyonight": ("TokyoNight", "enkia.tokyo-night"),
 }
-VSCODE_FALLBACK = {"dark": "Default Dark Modern", "light": "Default Light Modern"}
+VSCODE_FALLBACK = {"dark": "Dark Modern", "light": "Light Modern"}  # Insiders theme-defaults ids (the "Default ..." ids are gone)
 CODE_BIN = "/Applications/Visual Studio Code - Insiders.app/Contents/Resources/app/bin/code"
 VSCODE_USER = os.path.join(HOME, "Library/Application Support/Code - Insiders/User/settings.json")
 VSCODE_EXT = os.path.join(HOME, ".vscode-insiders/extensions")

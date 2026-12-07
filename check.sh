@@ -74,14 +74,18 @@ import json, os, subprocess, time
 q = lambda *a: json.loads(subprocess.run(["sketchybar", "--query", *a], capture_output=True, text=True).stdout)
 def collect():
     global centre_clock
-    bar = q("bar"); H = bar["height"]; items = []; centre_clock = False
+    global island_drawn
+    bar = q("bar"); H = bar["height"]; items = []; centre_clock = False; island_drawn = set()
     for name in bar["items"]:
         it = q(name)
-        if it.get("type") != "item" or it["geometry"]["drawing"] != "on" or it["geometry"]["position"] not in ("left", "right", "center"):
+        pos = it.get("geometry", {}).get("position")
+        if it.get("type") != "item" or it["geometry"]["drawing"] != "on" or pos not in ("left", "right", "center", "q", "e"):
             continue
         for disp, r in (it.get("bounding_rects") or {}).items():
             (x, y), (w, h) = r["origin"], r["size"]
             if w > 0 and h > 0 and y < H:
+                if pos in ("q", "e"):   # island items (beside the notch): counted as drawn, kept out of the overlap pairs
+                    island_drawn.add(name); continue
                 items.append((name, disp, x, y, w, h))
                 if name == "calendar":
                     centre_clock = it["geometry"]["position"] == "center"
@@ -103,8 +107,12 @@ if centre_clock:   # flat style only: in Centre Stage the clock lives at the rig
 # Forced on, every smart item must really be drawn (a broken demo switch would pass the overlap check
 # trivially), and nothing may touch the window title or the stats
 if os.environ.get("SMART_CHECK"):
-    drawn = {it[0] for it in items}
+    drawn = {it[0] for it in items} | island_drawn
     want = "privacy vpn awake badge.slack badge.whatsapp market.1 market.2 spotify.anchor next_event timer window_title".split()
+    # music gives way when the flat budget leaves it no room (FLAT_MUSIC_PX -1, flat_config.sh): not a fault
+    px = subprocess.run(["bash", "-c", 'source "$HOME/.config/sketchybar/plugins/flat_config.sh" >/dev/null 2>&1; flat_budget >/dev/null 2>&1; echo "$FLAT_MUSIC_PX"'], capture_output=True, text=True).stdout.strip()
+    if px == "-1":
+        want.remove("spotify.anchor")
     bad += ["not-drawn:" + n for n in want if n not in drawn]
     # Homebrew updates are a row in the control popup, not a bar item: forced on, the row must be drawn
     if q("control.updates")["geometry"]["drawing"] != "on":
